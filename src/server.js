@@ -27,6 +27,17 @@ function createApp(manager, { adminSecret }) {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
+  // CORS: the Money app (a static page on another origin) calls this API
+  // from the browser. Allow any origin; admin endpoints are protected by
+  // the x-admin-secret header, not by origin. Handle OPTIONS preflight.
+  app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Headers', 'Content-Type, x-admin-secret');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+    next();
+  });
+
   const requireAdmin = (req, res, next) => {
     if (!adminSecret) return res.status(503).json({ error: 'admin secret not configured' });
     if (req.header('x-admin-secret') !== adminSecret) {
